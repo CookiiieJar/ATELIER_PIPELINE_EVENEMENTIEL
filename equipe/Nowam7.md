@@ -1,6 +1,6 @@
 # Fiche individuelle — @<login>
 
-> Copiez ce fichier en `equipe/<votre-login>.md` (séquence 0) et complétez-le au fil de l'atelier.
+> Copiez ce fichier en `equipe/Nowam7.md` (séquence 0) et complétez-le au fil de l'atelier.
 > Cette fiche compte dans votre note individuelle : soyez précis et honnête.
 
 ## Rôle(s)
