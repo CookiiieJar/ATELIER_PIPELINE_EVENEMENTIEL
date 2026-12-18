@@ -1,6 +1,6 @@
 # 👥 Équipe
 
-**Nom de l'équipe** : <nom de l'équipe>
+**Nom de l'équipe** : <Les-Quatre-Moustiques>
 
 **Dépôt** : https://github.com/<owner>/<repo>
 
@@ -10,7 +10,7 @@
 
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
-| @LOGIN_API | API | <nom prénom> |
+| @VONGSAVANH-Vilaprone | API | Vilaprone Vongsavanh |
 
 ### Rôle 2 — Worker
 
