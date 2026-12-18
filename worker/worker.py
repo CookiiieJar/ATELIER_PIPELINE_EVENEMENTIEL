@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import ClientError
 from prometheus_client import Counter, Histogram, start_http_server
 
 BUCKET_NAME = os.environ.get("BUCKET_NAME", "uploads")
@@ -24,8 +25,14 @@ SECRETS_DIR = os.environ.get("SECRETS_DIR", "/run/secrets")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s worker %(levelname)s %(message)s")
 log = logging.getLogger("worker")
 
-# TODO(worker): déclarer les métriques du contrat : Counters `jobs_processed_total`
-#   et `jobs_failed_total`, Histogram `job_processing_seconds`.
+# Métriques du contrat (docs/CONTRAT.md), exposées sur :METRICS_PORT/metrics
+JOBS_PROCESSED = Counter("jobs_processed_total", "Jobs traités avec succès (item DONE)")
+JOBS_FAILED = Counter("jobs_failed_total", "Jobs en échec : FAILED définitif ou tentative ratée (retry puis DLQ)")
+PROCESSING_SECONDS = Histogram(
+    "job_processing_seconds",
+    "Durée de traitement d'un message (téléchargement S3 + calcul + écriture DynamoDB)",
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+)
 
 
 class PermanentError(Exception):
@@ -66,20 +73,46 @@ def aws(service, kind="client"):
 
 def compute_stats(data):
     """Calcule les statistiques du contrat pour le contenu `data` (bytes)."""
-    # TODO(worker): renvoyer {"lines", "words", "bytes", "sha256"} :
-    #   lines = nombre de lignes (str.splitlines), words = nombre de mots (str.split),
-    #   bytes = taille en octets, sha256 = empreinte hexadécimale (hashlib).
-    #   Décoder en UTF-8 avec errors="replace" pour ne jamais planter sur un binaire.
-    return {}
+    # errors="replace" : un fichier binaire ne fait jamais planter le décodage
+    text = data.decode("utf-8", errors="replace")
+    return {
+        "lines": len(text.splitlines()),
+        "words": len(text.split()),
+        "bytes": len(data),  # taille réelle en octets, pas en caractères
+        "sha256": hashlib.sha256(data).hexdigest(),  # calculé sur les octets bruts
+    }
+
+
+def base_item(msg, status):
+    """Champs communs aux items DONE et FAILED écrits par le worker."""
+    item = {
+        "job_id": msg["job_id"],
+        "status": status,
+        "filename": msg["key"].rsplit("/", 1)[-1],  # clé S3 = <job_id>/<filename>
+        "processed_at": datetime.now(UTC).isoformat(),
+    }
+    # put_item remplace l'item PENDING de l'API : on recopie la date de dépôt pour ne pas la perdre
+    if "submitted_at" in msg:
+        item["submitted_at"] = msg["submitted_at"]
+    return item
 
 
 def process(body, s3, table):
     """Traite un message SQS. Lève PermanentError si le job ne pourra jamais réussir."""
-    # TODO(worker): décoder le JSON du message (contrat), lire l'objet S3 (bucket, key),
-    #   calculer compute_stats et écrire l'item complet status=DONE (+ filename, processed_at).
-    #   Fichier absent (NoSuchKey) => lever PermanentError. JSON invalide => laisser l'exception
-    #   remonter : le message sera retenté puis partira en DLQ (maxReceiveCount=3).
-    raise NotImplementedError("TODO(worker): process()")
+    # JSON invalide ou champ manquant : l'exception remonte volontairement,
+    # handle() remettra le message en file (retry puis DLQ après maxReceiveCount=3).
+    msg = json.loads(body)
+    bucket, key = msg["bucket"], msg["key"]
+    try:
+        data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            raise PermanentError(f"fichier introuvable : s3://{bucket}/{key}") from exc
+        raise  # autre erreur S3 (Floci indisponible...) : passagère, on réessaiera
+    item = base_item(msg, "DONE")
+    item.update(compute_stats(data))
+    table.put_item(Item=item)
+    log.info("job %s DONE (%s octets)", msg["job_id"], item["bytes"])
 
 
 def handle(message, sqs, queue_url, s3, table):
