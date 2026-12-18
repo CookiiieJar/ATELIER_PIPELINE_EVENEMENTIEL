@@ -1,4 +1,4 @@
-# Fiche individuelle — @<login>
+# Fiche individuelle — @Nowam7
 
 > Copiez ce fichier en `equipe/Nowam7.md` (séquence 0) et complétez-le au fil de l'atelier.
 > Cette fiche compte dans votre note individuelle : soyez précis et honnête.
