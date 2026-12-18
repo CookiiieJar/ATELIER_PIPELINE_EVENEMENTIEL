@@ -8,6 +8,20 @@ scrape_configs:
     static_configs:
       - targets: ["localhost:9090"]
 
-  # TODO(ops): ajouter les jobs `api` (api:8000, chemin /metrics) et `worker` (worker:9100).
-  #   Astuce : dns_sd_configs (type A) découvre aussi les replicas d'un `--scale`.
-  #   Doc : https://prometheus.io/docs/prometheus/latest/configuration/configuration/#dns_sd_config
+  # API : métriques HTTP sur api:8000/metrics.
+  # dns_sd_configs (type A) résout toutes les IP du service `api`,
+  # donc chaque replica d'un `docker compose up --scale api=N` est scrapé.
+  - job_name: api
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: ["api"]
+        type: A
+        port: 8000
+
+  # Worker : serveur de métriques dédié sur worker:9100/metrics.
+  - job_name: worker
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: ["worker"]
+        type: A
+        port: 9100
