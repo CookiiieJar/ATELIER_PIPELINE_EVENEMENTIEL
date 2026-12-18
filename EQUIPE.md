@@ -16,7 +16,7 @@
 
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
-| @LOGIN_WORKER | Worker | <nom prénom> |
+| @Nowam7 | Worker | Noham Naze |
 
 ### Rôle 3 — Plateforme
 
