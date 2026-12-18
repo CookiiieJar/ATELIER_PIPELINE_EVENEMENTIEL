@@ -1,8 +1,8 @@
 # 👥 Équipe
 
-**Nom de l'équipe** : <Les-Quatre-Moustiques>
+**Nom de l'équipe** : Les-Quatre-Moustiques
 
-**Dépôt** : https://github.com/<owner>/<repo>
+**Dépôt** : https://github.com/CookiiieJar/ATELIER_PIPELINE_EVENEMENTIEL
 
 <!-- Un tableau par rôle, séparés par un titre : chacun ne modifie que le sien, sans conflit avec les autres. -->
 
