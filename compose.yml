@@ -106,4 +106,3 @@ volumes:
   floci-data:
   prometheus-data:
   grafana-data:
-  
