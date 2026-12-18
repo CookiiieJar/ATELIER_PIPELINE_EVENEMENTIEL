@@ -22,7 +22,7 @@
 
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
-| @LOGIN_INFRA | Plateforme | <nom prénom> |
+| @Pauline-Vu | Plateforme | VU Pauline |
 
 ### Rôle 4 — CI & Ops
 
